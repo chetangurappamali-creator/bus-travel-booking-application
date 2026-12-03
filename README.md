@@ -89,7 +89,20 @@ Import `Bus_Travel_Booking_API.postman_collection.json`. Run requests 1→8 in o
 ## 13. Open the frontend
 Start the app, then browse to **http://localhost:8080/** (served from `src/main/resources/static`). Bootstrap loads from a CDN, so internet access is needed for styling.
 
-## 14. Common errors
+## 14. Deploy to Railway
+1. Create a Railway project and add a private **MySQL** service.
+2. Add a service from the GitHub repository `chetangurappamali-creator/bus-travel-booking-application`. Railway detects the root `Dockerfile` and builds the Java 17 app.
+3. In the app service's Variables, add:
+   - `DB_URL=jdbc:mysql://${{MySQL.MYSQLHOST}}:${{MySQL.MYSQLPORT}}/${{MySQL.MYSQLDATABASE}}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC`
+   - `DB_USERNAME=${{MySQL.MYSQLUSER}}`
+   - `DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}`
+   Replace `MySQL` in the variable references if the database service has a different name. Keep the database private.
+4. Deploy the app, then use the app service's **Settings → Networking → Generate Domain** to create its public URL.
+5. Open the public domain and verify the booking page and API load. Database credentials are injected as service variables; do not commit them.
+
+The app reads Railway's injected `PORT` automatically. The Railway MySQL service persists booking and fare data independently of app redeployments.
+
+## 15. Common errors
 | Problem | Fix |
 |---|---|
 | `Access denied for user 'root'` | Check `DB_USERNAME` and `DB_PASSWORD` environment variables |
@@ -99,7 +112,7 @@ Start the app, then browse to **http://localhost:8080/** (served from `src/main/
 | Table `busbookings` doesn't exist (Linux) | Keep the `physical-strategy` line in application.properties |
 | 400 on date | Use `yyyy-MM-dd` |
 
-## 15. Folder structure
+## 16. Folder structure
 ```
 Bus-Travel-Booking-Management/
 ├── pom.xml
