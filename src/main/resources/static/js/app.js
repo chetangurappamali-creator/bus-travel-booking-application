@@ -438,7 +438,7 @@ function resetForm() {
   $('busNumber').disabled = true;
   $('busAvailability').textContent = 'Choose a travel date to check available buses.';
   $('formTitle').textContent = 'Create a booking';
-  $('submitBtn').textContent = 'Confirm booking';
+  $('submitBtn').textContent = 'Confirm ticket';
   refreshFareDisplay();
   refreshSeatMap();
 }

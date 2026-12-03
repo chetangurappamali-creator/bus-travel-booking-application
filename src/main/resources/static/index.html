@@ -61,13 +61,38 @@
           <form id="bookingForm" novalidate>
             <input type="hidden" id="bookingId">
             <div class="booking-step mb-3">
-              <div class="step-kicker"><span class="step-number">01</span> JOURNEY DATE</div>
+              <div class="step-kicker"><span class="step-number">01</span> PASSENGER NAME</div>
+              <label class="form-label" for="passengerName">Passenger name <span class="required-star">*</span></label>
+              <input type="text" class="form-control" id="passengerName" maxlength="100" placeholder="Enter passenger's full name" autocomplete="off" inputmode="text" required>
+              <div class="invalid-feedback">Passenger name is required.</div>
+            </div>
+            <div class="booking-step mb-3">
+              <div class="step-kicker"><span class="step-number">02</span> JOURNEY ROUTE</div>
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label" for="source">From <span class="required-star">*</span></label>
+                  <div class="ac-wrap">
+                    <input type="text" class="form-control" id="source" maxlength="50" placeholder="Type a city" required>
+                    <div class="invalid-feedback">Source is required.</div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <label class="form-label" for="destination">To <span class="required-star">*</span></label>
+                  <div class="ac-wrap">
+                    <input type="text" class="form-control" id="destination" maxlength="50" placeholder="Type a city" required>
+                    <div class="invalid-feedback">Destination is required.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="booking-step mb-3">
+              <div class="step-kicker"><span class="step-number">03</span> TRAVEL DATE</div>
               <label class="form-label" for="travelDate">Travelling Date <span class="required-star">*</span></label>
               <input type="date" class="form-control form-control-lg" id="travelDate" required>
               <div class="invalid-feedback">Travel date must be today or later.</div>
             </div>
             <div class="booking-step mb-3">
-              <div class="step-kicker"><span class="step-number">02</span> AVAILABLE BUSES</div>
+              <div class="step-kicker"><span class="step-number">04</span> AVAILABLE BUSES</div>
               <div class="d-flex justify-content-between align-items-center">
                 <label class="form-label" for="busNumber">Choose a bus <span class="required-star">*</span></label>
                 <button class="btn btn-link btn-sm p-0" type="button" data-bs-toggle="modal" data-bs-target="#busFareModal">Manage bus fares</button>
@@ -78,31 +103,8 @@
               <div class="invalid-feedback">Select an available bus for this date.</div>
               <div id="busAvailability" class="form-text" role="status">Choose a travel date to check available buses.</div>
             </div>
-
-            <div class="step-kicker mb-2"><span class="step-number">03</span> PASSENGER &amp; ROUTE</div>
-            <div class="mb-3">
-              <label class="form-label" for="passengerName">Passenger name <span class="required-star">*</span></label>
-              <input type="text" class="form-control" id="passengerName" maxlength="100" placeholder="Enter passenger's full name" autocomplete="off" inputmode="text" required>
-              <div class="invalid-feedback">Passenger name is required.</div>
-            </div>
-            <div class="row g-2 mb-3">
-              <div class="col-6">
-                <label class="form-label" for="source">From <span class="required-star">*</span></label>
-                <div class="ac-wrap">
-                  <input type="text" class="form-control" id="source" maxlength="50" placeholder="Type a city" required>
-                  <div class="invalid-feedback">Source is required.</div>
-                </div>
-              </div>
-              <div class="col-6">
-                <label class="form-label" for="destination">To <span class="required-star">*</span></label>
-                <div class="ac-wrap">
-                  <input type="text" class="form-control" id="destination" maxlength="50" placeholder="Type a city" required>
-                  <div class="invalid-feedback">Destination is required.</div>
-                </div>
-              </div>
-            </div>
-            <div class="mb-3">
-              <div class="step-kicker"><span class="step-number">04</span> SEAT SELECTION</div>
+            <div class="booking-step mb-3">
+              <div class="step-kicker"><span class="step-number">05</span> SEAT SELECTION</div>
               <div class="d-flex justify-content-between align-items-center mb-2">
                 <label class="form-label mb-0" for="seatNumber">Select a seat <span class="required-star">*</span></label>
                 <span class="small text-muted">Click an available seat</span>
@@ -122,13 +124,13 @@
             </div>
             <div class="fare-summary mb-3">
               <div>
-                <div class="fare-label">FARE PER SEAT</div>
+                <div class="step-kicker"><span class="step-number">06</span> FARE PER SEAT</div>
                 <div class="form-text">Based on selected bus</div>
               </div>
               <div class="fare-value"><span>&#8377;</span><input type="number" id="ticketFare" min="0.01" step="0.01" readonly required aria-label="Fare per seat"></div>
             </div>
             <div class="d-flex gap-2">
-              <button type="submit" class="btn btn-primary flex-fill" id="submitBtn">Confirm booking</button>
+              <button type="submit" class="btn btn-primary flex-fill" id="submitBtn">Confirm ticket</button>
               <button type="button" class="btn btn-outline-secondary" id="resetBtn">Clear</button>
             </div>
           </form>
