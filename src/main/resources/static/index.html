@@ -66,6 +66,21 @@
               <input type="text" class="form-control" id="passengerName" maxlength="100" placeholder="Enter passenger's full name" autocomplete="off" inputmode="text" required>
               <div class="invalid-feedback">Passenger name is required.</div>
             </div>
+            <fieldset class="mb-3" id="passengerGenderGroup" aria-describedby="genderHint genderFeedback">
+              <legend class="form-label mb-2">Passenger gender <span class="required-star">*</span></legend>
+              <div class="d-flex gap-3">
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="passengerGender" id="genderMale" value="MALE" required>
+                  <label class="form-check-label" for="genderMale">Male</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="passengerGender" id="genderFemale" value="FEMALE" required>
+                  <label class="form-check-label" for="genderFemale">Female</label>
+                </div>
+              </div>
+              <div id="genderHint" class="form-text">Adjacent seats are reserved for passengers of the same gender.</div>
+              <div id="genderFeedback" class="small text-danger mt-1" hidden>Select Male or Female to continue.</div>
+            </fieldset>
             <div class="booking-step mb-3">
               <div class="step-kicker"><span class="step-number">02</span> JOURNEY ROUTE</div>
               <div class="row g-2">
@@ -113,6 +128,7 @@
                 <span><i class="seat-key available"></i> Available</span>
                 <span><i class="seat-key selected"></i> Selected</span>
                 <span><i class="seat-key booked"></i> Booked</span>
+                <span><i class="seat-key gender-restricted"></i> Reserved by gender rule</span>
               </div>
               <div class="seat-map-shell">
                 <div class="seat-driver"><span aria-hidden="true">&#9632;</span> Driver</div>
@@ -181,7 +197,7 @@
           <table class="table table-hover table-striped align-middle mb-0">
             <thead>
               <tr><th>ID</th><th>Passenger</th><th>Bus</th><th>Source</th><th>Destination</th>
-                  <th>Date</th><th>Seat</th><th>Fare (&#8377;)</th><th>Actions</th></tr>
+                  <th>Gender</th><th>Date</th><th>Seat</th><th>Fare (&#8377;)</th><th>Actions</th></tr>
             </thead>
             <tbody id="bookingTableBody"></tbody>
           </table>

@@ -1,6 +1,8 @@
 package com.college.busbooking.service;
 
 import com.college.busbooking.dto.BusBookingDTO;
+import com.college.busbooking.dto.SeatAvailabilityDTO;
+import com.college.busbooking.entity.PassengerGender;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -16,4 +18,6 @@ public interface BusBookingService {
     List<BusBookingDTO> searchByTravelDate(LocalDate travelDate);
     List<BusBookingDTO> searchByPassengerName(String passengerName);
     List<Integer> getOccupiedSeats(String busNumber, LocalDate travelDate, Integer excludeBookingId);
+    SeatAvailabilityDTO getSeatAvailability(String busNumber, LocalDate travelDate,
+                                            PassengerGender passengerGender, Integer excludeBookingId);
 }

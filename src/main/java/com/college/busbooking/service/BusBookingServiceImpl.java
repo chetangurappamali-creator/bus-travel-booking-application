@@ -1,13 +1,16 @@
 package com.college.busbooking.service;
 
 import com.college.busbooking.dto.BusBookingDTO;
+import com.college.busbooking.dto.SeatAvailabilityDTO;
 import com.college.busbooking.entity.BusBooking;
+import com.college.busbooking.entity.PassengerGender;
 import com.college.busbooking.exception.BookingNotFoundException;
 import com.college.busbooking.exception.DuplicateSeatException;
 import com.college.busbooking.exception.InvalidBookingException;
 import com.college.busbooking.mapper.BusBookingMapper;
 import com.college.busbooking.repository.BusFareRepository;
 import com.college.busbooking.repository.BusRepository;
+import com.college.busbooking.util.SeatLayout;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +20,8 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 @Service
@@ -49,6 +54,7 @@ public class BusBookingServiceImpl implements BusBookingService {
                 booking.getBusNumber(), booking.getTravelDate(), booking.getSeatNumber())) {
             throw duplicate(booking);
         }
+        validateSeatGender(booking, null);
         return saveSafely(booking);
     }
 
@@ -68,6 +74,9 @@ public class BusBookingServiceImpl implements BusBookingService {
     @Transactional
     public BusBookingDTO updateBooking(Integer id, BusBookingDTO dto) {
         BusBooking existing = findOrThrow(id);
+        if (dto != null && dto.getPassengerGender() == null) {
+            dto.setPassengerGender(existing.getPassengerGender());
+        }
         // Pass the saved date so an old booking can be edited without changing its date.
         BusBooking updated = validateAndNormalize(dto, existing.getTravelDate());
         // The booking being edited is excluded, so keeping its own seat is allowed.
@@ -75,7 +84,9 @@ public class BusBookingServiceImpl implements BusBookingService {
                 updated.getBusNumber(), updated.getTravelDate(), updated.getSeatNumber(), id)) {
             throw duplicate(updated);
         }
+        validateSeatGender(updated, id);
         existing.setPassengerName(updated.getPassengerName());
+        existing.setPassengerGender(updated.getPassengerGender());
         existing.setBusNumber(updated.getBusNumber());
         existing.setSource(updated.getSource());
         existing.setDestination(updated.getDestination());
@@ -139,6 +150,33 @@ public class BusBookingServiceImpl implements BusBookingService {
                 .toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public SeatAvailabilityDTO getSeatAvailability(String busNumber, LocalDate travelDate,
+                                                   PassengerGender passengerGender, Integer excludeBookingId) {
+        if (isBlank(busNumber)) throw new InvalidBookingException("Bus number is required");
+        if (travelDate == null) throw new InvalidBookingException("Travel date is required");
+        if (passengerGender == null) throw new InvalidBookingException("Passenger gender is required");
+
+        String normalizedBus = clean(busNumber).toUpperCase(Locale.ROOT);
+        List<BusBooking> bookings = repository.findByBusNumberIgnoreCaseAndTravelDate(normalizedBus, travelDate)
+                .stream()
+                .filter(booking -> excludeBookingId == null || !excludeBookingId.equals(booking.getBookingId()))
+                .toList();
+        Set<Integer> occupiedSeats = new TreeSet<>();
+        bookings.forEach(booking -> occupiedSeats.add(booking.getSeatNumber()));
+
+        Set<Integer> restrictedSeats = new TreeSet<>();
+        for (BusBooking booking : bookings) {
+            if (booking.getPassengerGender() != null && booking.getPassengerGender() != passengerGender) {
+                for (Integer adjacentSeat : SeatLayout.adjacentSeats(booking.getSeatNumber())) {
+                    if (!occupiedSeats.contains(adjacentSeat)) restrictedSeats.add(adjacentSeat);
+                }
+            }
+        }
+        return new SeatAvailabilityDTO(List.copyOf(occupiedSeats), List.copyOf(restrictedSeats));
+    }
+
     // ---------------- helpers ----------------
 
     private BusBooking findOrThrow(Integer id) {
@@ -178,6 +216,9 @@ public class BusBookingServiceImpl implements BusBookingService {
     private BusBooking validateAndNormalize(BusBookingDTO dto, LocalDate originalDate) {
         if (dto == null) throw new InvalidBookingException("Booking data is required");
         if (isBlank(dto.getPassengerName())) throw new InvalidBookingException("Passenger name cannot be empty");
+        if (dto.getPassengerGender() == null && originalDate == null) {
+            throw new InvalidBookingException("Passenger gender is required");
+        }
         if (isBlank(dto.getBusNumber())) throw new InvalidBookingException("Bus number cannot be empty");
         if (isBlank(dto.getSource())) throw new InvalidBookingException("Source cannot be empty");
         if (isBlank(dto.getDestination())) throw new InvalidBookingException("Destination cannot be empty");
@@ -218,6 +259,7 @@ public class BusBookingServiceImpl implements BusBookingService {
 
         BusBooking b = new BusBooking();
         b.setPassengerName(name);
+        b.setPassengerGender(dto.getPassengerGender());
         b.setBusNumber(busNumber);
         b.setSource(source);
         b.setDestination(destination);
@@ -225,5 +267,19 @@ public class BusBookingServiceImpl implements BusBookingService {
         b.setSeatNumber(dto.getSeatNumber());
         b.setTicketFare(busFare.setScale(2, RoundingMode.HALF_UP));
         return b;
+    }
+
+    private void validateSeatGender(BusBooking booking, Integer excludeBookingId) {
+        if (booking.getPassengerGender() == null) return;
+        for (BusBooking adjacentBooking : repository.findByBusNumberIgnoreCaseAndTravelDate(
+                booking.getBusNumber(), booking.getTravelDate())) {
+            if (excludeBookingId != null && excludeBookingId.equals(adjacentBooking.getBookingId())) continue;
+            if (adjacentBooking.getPassengerGender() == null
+                    || adjacentBooking.getPassengerGender() == booking.getPassengerGender()) continue;
+            if (SeatLayout.adjacentSeats(adjacentBooking.getSeatNumber()).contains(booking.getSeatNumber())) {
+                throw new InvalidBookingException("Seat " + booking.getSeatNumber()
+                        + " must be next to a passenger of the same gender.");
+            }
+        }
     }
 }

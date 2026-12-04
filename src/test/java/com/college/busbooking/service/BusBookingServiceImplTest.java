@@ -3,6 +3,7 @@ package com.college.busbooking.service;
 import com.college.busbooking.dto.BusBookingDTO;
 import com.college.busbooking.entity.BusBooking;
 import com.college.busbooking.entity.BusFare;
+import com.college.busbooking.entity.PassengerGender;
 import com.college.busbooking.exception.BookingNotFoundException;
 import com.college.busbooking.exception.DuplicateSeatException;
 import com.college.busbooking.exception.InvalidBookingException;
@@ -48,6 +49,7 @@ class BusBookingServiceImplTest {
     private BusBookingDTO validDto() {
         BusBookingDTO d = new BusBookingDTO();
         d.setPassengerName("  Chetan  ");
+        d.setPassengerGender(PassengerGender.MALE);
         d.setBusNumber("ka19-f1234");
         d.setSource("Mangalore");
         d.setDestination("Bangalore");
@@ -61,6 +63,7 @@ class BusBookingServiceImplTest {
         BusBooking b = new BusBooking();
         b.setBookingId(id);
         b.setPassengerName("Chetan");
+        b.setPassengerGender(PassengerGender.MALE);
         b.setBusNumber("KA19-F1234");
         b.setSource("Mangalore");
         b.setDestination("Bangalore");
@@ -82,8 +85,18 @@ class BusBookingServiceImplTest {
         BusBookingDTO result = service.addBooking(request);
         assertEquals(1, result.getBookingId());
         assertEquals("Chetan", result.getPassengerName());
+        assertEquals(PassengerGender.MALE, result.getPassengerGender());
         assertEquals("KA19-F1234", result.getBusNumber());
         assertEquals(new BigDecimal("850.00"), result.getTicketFare());
+    }
+
+    @Test
+    void addBooking_requiresPassengerGender() {
+        BusBookingDTO dto = validDto();
+        dto.setPassengerGender(null);
+
+        assertThrows(InvalidBookingException.class, () -> service.addBooking(dto));
+        verify(repository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -136,6 +149,47 @@ class BusBookingServiceImplTest {
     }
 
     @Test
+    void addBooking_rejectsOppositeGenderInAdjacentSeat() {
+        BusBookingDTO dto = validDto();
+        dto.setSeatNumber(13);
+        BusBooking adjacent = entity(2);
+        adjacent.setSeatNumber(14);
+        adjacent.setPassengerGender(PassengerGender.FEMALE);
+        when(repository.findByBusNumberIgnoreCaseAndTravelDate("KA19-F1234", dto.getTravelDate()))
+                .thenReturn(List.of(adjacent));
+
+        assertThrows(InvalidBookingException.class, () -> service.addBooking(dto));
+        verify(repository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void addBooking_allowsSameGenderInAdjacentSeat() {
+        BusBookingDTO dto = validDto();
+        dto.setSeatNumber(13);
+        BusBooking adjacent = entity(2);
+        adjacent.setSeatNumber(14);
+        when(repository.findByBusNumberIgnoreCaseAndTravelDate("KA19-F1234", dto.getTravelDate()))
+                .thenReturn(List.of(adjacent));
+        when(repository.saveAndFlush(any(BusBooking.class))).thenAnswer(i -> i.getArgument(0));
+
+        assertEquals(PassengerGender.MALE, service.addBooking(dto).getPassengerGender());
+    }
+
+    @Test
+    void addBooking_allowsOppositeGenderAcrossTheAisle() {
+        BusBookingDTO dto = validDto();
+        dto.setSeatNumber(3);
+        BusBooking acrossAisle = entity(2);
+        acrossAisle.setSeatNumber(2);
+        acrossAisle.setPassengerGender(PassengerGender.FEMALE);
+        when(repository.findByBusNumberIgnoreCaseAndTravelDate("KA19-F1234", dto.getTravelDate()))
+                .thenReturn(List.of(acrossAisle));
+        when(repository.saveAndFlush(any(BusBooking.class))).thenAnswer(i -> i.getArgument(0));
+
+        assertEquals(3, service.addBooking(dto).getSeatNumber());
+    }
+
+    @Test
     void updateBooking_keepingOwnSeat_isAllowed() {
         when(repository.findById(7)).thenReturn(Optional.of(entity(7)));
         when(repository.existsByBusNumberIgnoreCaseAndTravelDateAndSeatNumberAndBookingIdNot(
@@ -151,6 +205,22 @@ class BusBookingServiceImplTest {
         when(repository.existsByBusNumberIgnoreCaseAndTravelDateAndSeatNumberAndBookingIdNot(
                 anyString(), any(LocalDate.class), anyInt(), eq(7))).thenReturn(true);
         assertThrows(DuplicateSeatException.class, () -> service.updateBooking(7, validDto()));
+    }
+
+    @Test
+    void updateBooking_rejectsGenderMismatchWithAdjacentPassenger() {
+        BusBooking existing = entity(7);
+        BusBooking adjacent = entity(8);
+        adjacent.setSeatNumber(11);
+        when(repository.findById(7)).thenReturn(Optional.of(existing));
+        when(repository.existsByBusNumberIgnoreCaseAndTravelDateAndSeatNumberAndBookingIdNot(
+                anyString(), any(LocalDate.class), anyInt(), eq(7))).thenReturn(false);
+        when(repository.findByBusNumberIgnoreCaseAndTravelDate("KA19-F1234", existing.getTravelDate()))
+                .thenReturn(List.of(existing, adjacent));
+        BusBookingDTO request = validDto();
+        request.setPassengerGender(PassengerGender.FEMALE);
+
+        assertThrows(InvalidBookingException.class, () -> service.updateBooking(7, request));
     }
 
     @Test
@@ -192,6 +262,20 @@ class BusBookingServiceImplTest {
                 .thenReturn(List.of(first, second));
 
         assertEquals(List.of(13), service.getOccupiedSeats("ka19-f1234", first.getTravelDate(), 7));
+    }
+
+    @Test
+    void getSeatAvailability_marksAdjacentSeatsReservedForTheOppositeGender() {
+        BusBooking femalePassenger = entity(8);
+        femalePassenger.setPassengerGender(PassengerGender.FEMALE);
+        when(repository.findByBusNumberIgnoreCaseAndTravelDate("KA19-F1234", femalePassenger.getTravelDate()))
+                .thenReturn(List.of(femalePassenger));
+
+        var result = service.getSeatAvailability(
+                "ka19-f1234", femalePassenger.getTravelDate(), PassengerGender.MALE, null);
+
+        assertEquals(List.of(12), result.getOccupiedSeats());
+        assertEquals(List.of(11), result.getRestrictedSeats());
     }
 
     @Test

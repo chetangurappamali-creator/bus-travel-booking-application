@@ -4,9 +4,11 @@ import com.college.busbooking.dto.BusAvailabilityDTO;
 import com.college.busbooking.dto.BusFareDTO;
 import com.college.busbooking.entity.BusBooking;
 import com.college.busbooking.entity.BusFare;
+import com.college.busbooking.entity.PassengerGender;
 import com.college.busbooking.exception.InvalidBookingException;
 import com.college.busbooking.repository.BusRepository;
 import com.college.busbooking.repository.BusFareRepository;
+import com.college.busbooking.util.SeatLayout;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,20 +44,37 @@ public class BusFareServiceImpl implements BusFareService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<BusAvailabilityDTO> getAvailableBuses(LocalDate travelDate, Integer excludeBookingId) {
+    public List<BusAvailabilityDTO> getAvailableBuses(LocalDate travelDate, Integer excludeBookingId,
+                                                      PassengerGender passengerGender) {
         if (travelDate == null) throw new InvalidBookingException("Travel date is required");
 
         Map<String, Set<Integer>> bookedSeats = new HashMap<>();
-        for (BusBooking booking : bookingRepository.findByTravelDate(travelDate)) {
-            if (excludeBookingId != null && excludeBookingId.equals(booking.getBookingId())) continue;
+        List<BusBooking> bookings = bookingRepository.findByTravelDate(travelDate).stream()
+                .filter(booking -> excludeBookingId == null || !excludeBookingId.equals(booking.getBookingId()))
+                .toList();
+        for (BusBooking booking : bookings) {
             String busNumber = normalizeBusNumber(booking.getBusNumber());
             bookedSeats.computeIfAbsent(busNumber, key -> new HashSet<>()).add(booking.getSeatNumber());
         }
 
+        Map<String, Set<Integer>> restrictedSeats = new HashMap<>();
+        if (passengerGender != null) {
+            for (BusBooking booking : bookings) {
+                if (booking.getPassengerGender() == null || booking.getPassengerGender() == passengerGender) continue;
+                String busNumber = normalizeBusNumber(booking.getBusNumber());
+                for (Integer adjacentSeat : SeatLayout.adjacentSeats(booking.getSeatNumber())) {
+                    if (!bookedSeats.getOrDefault(busNumber, Set.of()).contains(adjacentSeat)) {
+                        restrictedSeats.computeIfAbsent(busNumber, key -> new HashSet<>()).add(adjacentSeat);
+                    }
+                }
+            }
+        }
+
         return repository.findAllByOrderByBusNumberAsc().stream()
                 .map(bus -> {
-                    int available = 50 - bookedSeats
-                            .getOrDefault(normalizeBusNumber(bus.getBusNumber()), Set.of()).size();
+                    String busNumber = normalizeBusNumber(bus.getBusNumber());
+                    int available = 50 - bookedSeats.getOrDefault(busNumber, Set.of()).size()
+                            - restrictedSeats.getOrDefault(busNumber, Set.of()).size();
                     return new BusAvailabilityDTO(bus.getBusNumber(), bus.getFarePerSeat(), available);
                 })
                 .filter(bus -> bus.getAvailableSeats() > 0)

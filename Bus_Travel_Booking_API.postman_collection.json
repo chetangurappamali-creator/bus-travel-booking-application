@@ -31,7 +31,7 @@
         "description": "Expected 201 Created",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"passengerName\": \"Chetan Shetty\",\n  \"busNumber\": \"KA19-F1234\",\n  \"source\": \"Mangalore\",\n  \"destination\": \"Bangalore\",\n  \"travelDate\": \"2026-12-15\",\n  \"seatNumber\": 12,\n  \"ticketFare\": 850.0\n}",
+          "raw": "{\n  \"passengerName\": \"Chetan Shetty\",\n  \"passengerGender\": \"MALE\",\n  \"busNumber\": \"KA19-F1234\",\n  \"source\": \"Mangalore\",\n  \"destination\": \"Bangalore\",\n  \"travelDate\": \"2026-12-15\",\n  \"seatNumber\": 12,\n  \"ticketFare\": 850.0\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -110,7 +110,7 @@
         "description": "Expected 200 OK",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"passengerName\": \"Chetan S Shetty\",\n  \"busNumber\": \"KA19-F1234\",\n  \"source\": \"Mangalore\",\n  \"destination\": \"Bangalore\",\n  \"travelDate\": \"2026-12-15\",\n  \"seatNumber\": 14,\n  \"ticketFare\": 900.0\n}",
+          "raw": "{\n  \"passengerName\": \"Chetan S Shetty\",\n  \"passengerGender\": \"MALE\",\n  \"busNumber\": \"KA19-F1234\",\n  \"source\": \"Mangalore\",\n  \"destination\": \"Bangalore\",\n  \"travelDate\": \"2026-12-15\",\n  \"seatNumber\": 14,\n  \"ticketFare\": 900.0\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -261,7 +261,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"passengerName\": \"Chetan Shetty\",\n  \"busNumber\": \"KA19-F1234\",\n  \"source\": \"Mangalore\",\n  \"destination\": \"mangalore\",\n  \"travelDate\": \"2026-12-15\",\n  \"seatNumber\": 12,\n  \"ticketFare\": 850.0\n}",
+              "raw": "{\n  \"passengerName\": \"Chetan Shetty\",\n  \"passengerGender\": \"MALE\",\n  \"busNumber\": \"KA19-F1234\",\n  \"source\": \"Mangalore\",\n  \"destination\": \"mangalore\",\n  \"travelDate\": \"2026-12-15\",\n  \"seatNumber\": 12,\n  \"ticketFare\": 850.0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -296,7 +296,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"passengerName\": \"Chetan Shetty\",\n  \"busNumber\": \"KA19-F1234\",\n  \"source\": \"Mangalore\",\n  \"destination\": \"Bangalore\",\n  \"travelDate\": \"2026-12-15\",\n  \"seatNumber\": 51,\n  \"ticketFare\": 850.0\n}",
+              "raw": "{\n  \"passengerName\": \"Chetan Shetty\",\n  \"passengerGender\": \"MALE\",\n  \"busNumber\": \"KA19-F1234\",\n  \"source\": \"Mangalore\",\n  \"destination\": \"Bangalore\",\n  \"travelDate\": \"2026-12-15\",\n  \"seatNumber\": 51,\n  \"ticketFare\": 850.0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -331,7 +331,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"passengerName\": \"Chetan Shetty\",\n  \"busNumber\": \"KA19-F1234\",\n  \"source\": \"Mangalore\",\n  \"destination\": \"Bangalore\",\n  \"travelDate\": \"2020-01-01\",\n  \"seatNumber\": 12,\n  \"ticketFare\": 850.0\n}",
+              "raw": "{\n  \"passengerName\": \"Chetan Shetty\",\n  \"passengerGender\": \"MALE\",\n  \"busNumber\": \"KA19-F1234\",\n  \"source\": \"Mangalore\",\n  \"destination\": \"Bangalore\",\n  \"travelDate\": \"2020-01-01\",\n  \"seatNumber\": 12,\n  \"ticketFare\": 850.0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -366,7 +366,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"passengerName\": \"Chetan Shetty\",\n  \"busNumber\": \"KA19-F1234\",\n  \"source\": \"Mangalore\",\n  \"destination\": \"Bangalore\",\n  \"travelDate\": \"2026-12-15\",\n  \"seatNumber\": 12,\n  \"ticketFare\": 0\n}",
+              "raw": "{\n  \"passengerName\": \"Chetan Shetty\",\n  \"passengerGender\": \"MALE\",\n  \"busNumber\": \"KA19-F1234\",\n  \"source\": \"Mangalore\",\n  \"destination\": \"Bangalore\",\n  \"travelDate\": \"2026-12-15\",\n  \"seatNumber\": 12,\n  \"ticketFare\": 0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -401,7 +401,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"passengerName\": \"   \",\n  \"busNumber\": \"KA19-F1234\",\n  \"source\": \"Mangalore\",\n  \"destination\": \"Bangalore\",\n  \"travelDate\": \"2026-12-15\",\n  \"seatNumber\": 12,\n  \"ticketFare\": 850.0\n}",
+              "raw": "{\n  \"passengerName\": \"   \",\n  \"passengerGender\": \"MALE\",\n  \"busNumber\": \"KA19-F1234\",\n  \"source\": \"Mangalore\",\n  \"destination\": \"Bangalore\",\n  \"travelDate\": \"2026-12-15\",\n  \"seatNumber\": 12,\n  \"ticketFare\": 850.0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -436,7 +436,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"passengerName\": \"Chetan Shetty\",\n  \"busNumber\": \"KA19-F1234\",\n  \"source\": \"Mangalore\",\n  \"destination\": \"Bangalore\",\n  \"travelDate\": \"2026-12-15\",\n  \"seatNumber\": 12,\n  \"ticketFare\": 850.0\n}",
+              "raw": "{\n  \"passengerName\": \"Chetan Shetty\",\n  \"passengerGender\": \"MALE\",\n  \"busNumber\": \"KA19-F1234\",\n  \"source\": \"Mangalore\",\n  \"destination\": \"Bangalore\",\n  \"travelDate\": \"2026-12-15\",\n  \"seatNumber\": 12,\n  \"ticketFare\": 850.0\n}",
               "options": {
                 "raw": {
                   "language": "json"

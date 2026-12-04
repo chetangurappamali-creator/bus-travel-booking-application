@@ -68,6 +68,7 @@ footer { color: #8190a3; font-size: .78rem; }
 .seat-key { display: inline-block; width: .75rem; height: .75rem; border-radius: .2rem; background: #fff; border: 1px solid #8793a2; }
 .seat-key.selected { background: var(--brand); border-color: var(--brand); }
 .seat-key.booked { background: #d7dce3; border-color: #c3c9d2; }
+.seat-key.gender-restricted { background: #fff0c2; border-color: #d6a53c; }
 .seat-map-shell { padding: .65rem; border: 1px solid #dfe5ee; border-radius: .65rem; background: #f9fbfe; }
 .seat-driver { display: flex; justify-content: flex-end; align-items: center; gap: .35rem; padding: 0 .35rem .45rem; color: #6b7685; font-size: .72rem; border-bottom: 1px dashed #d9e0e9; margin-bottom: .45rem; }
 .seat-driver span { color: #8592a3; }
@@ -79,6 +80,7 @@ footer { color: #8190a3; font-size: .78rem; }
 .seat-button:not(:disabled):hover { border-color: var(--brand); background: #eaf2ff; }
 .seat-button.selected { border-color: var(--brand); background: var(--brand); color: #fff; }
 .seat-button.booked, .seat-button:disabled { border-color: #d1d6de; background: #e2e5e9; color: #858d98; cursor: not-allowed; text-decoration: line-through; }
+.seat-button.gender-restricted, .seat-button.gender-restricted:disabled { border-color: #d6a53c; background: #fff0c2; color: #76550a; cursor: not-allowed; text-decoration: none; }
 
 @media (max-width: 420px) {
   .seat-map-shell { padding: .45rem; }

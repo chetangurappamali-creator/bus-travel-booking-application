@@ -6,10 +6,12 @@ const form = $('bookingForm');
 let allBookings = [];
 let buses = [];
 let occupiedSeats = new Set();
+let restrictedSeats = new Set();
 let seatRequestId = 0;
 let busRequestId = 0;
 let seatAvailabilityReady = false;
 let editOriginalDate = '';   // date of the booking being edited
+let editOriginalGender = '';
 
 // ---------- validation patterns (same rules as the server) ----------
 const NAME_RE = /^\p{L}[\p{L} .'-]*$/u;      // letters only, no digits
@@ -74,6 +76,11 @@ function selectedBus() {
   return buses.find((bus) => bus.busNumber.toUpperCase() === number);
 }
 
+function selectedPassengerGender() {
+  const selected = form.querySelector('input[name="passengerGender"]:checked');
+  return selected ? selected.value : '';
+}
+
 function refreshFareDisplay() {
   const bus = selectedBus();
   $('ticketFare').value = bus ? Number(bus.farePerSeat).toFixed(2) : '';
@@ -100,13 +107,14 @@ function renderSeatMap() {
       if (number > 50) continue;
       const button = document.createElement('button');
       const booked = occupiedSeats.has(number);
+      const genderRestricted = restrictedSeats.has(number);
       button.type = 'button';
-      button.className = `seat-button${booked ? ' booked' : number === selected ? ' selected' : ''}`;
+      button.className = `seat-button${booked ? ' booked' : genderRestricted ? ' gender-restricted' : number === selected ? ' selected' : ''}`;
       button.textContent = String(number);
-      button.setAttribute('aria-label', `Seat ${number}${booked ? ', booked' : number === selected ? ', selected' : ', available'}`);
+      button.setAttribute('aria-label', `Seat ${number}${booked ? ', booked' : genderRestricted ? ', reserved by the adjacent passenger gender rule' : number === selected ? ', selected' : ', available'}`);
       button.setAttribute('aria-pressed', String(number === selected));
-      button.title = booked ? 'Already booked' : `Select seat ${number}`;
-      button.disabled = booked;
+      button.title = booked ? 'Already booked' : genderRestricted ? "Reserved for a passenger of the adjacent passenger's gender" : `Select seat ${number}`;
+      button.disabled = booked || genderRestricted;
       (position <= 2 ? left : right).appendChild(button);
     }
 
@@ -120,6 +128,7 @@ async function refreshSeatMap() {
   const bus = $('busNumber').value;
   const travelDate = $('travelDate').value;
   occupiedSeats = new Set();
+  restrictedSeats = new Set();
   seatAvailabilityReady = false;
   $('seatMap').replaceChildren();
   $('seatStatus').classList.remove('text-danger');
@@ -129,16 +138,28 @@ async function refreshSeatMap() {
     return;
   }
 
+  const passengerGender = selectedPassengerGender();
+  const preservingLegacyGender = $('bookingId').value && !editOriginalGender;
+  if (!passengerGender && !preservingLegacyGender) {
+    $('seatStatus').textContent = 'Choose Male or Female to see compatible seats.';
+    return;
+  }
+
   $('seatStatus').textContent = 'Loading seat availability...';
   const params = new URLSearchParams({ busNumber: bus, travelDate });
   if ($('bookingId').value) params.set('excludeBookingId', $('bookingId').value);
 
   try {
-    const booked = await apiRequest(`${API_URL}/seats?${params}`);
+    const endpoint = passengerGender ? '/seats/availability' : '/seats';
+    if (passengerGender) params.set('passengerGender', passengerGender);
+    const availability = await apiRequest(`${API_URL}${endpoint}?${params}`);
     if (requestId !== seatRequestId) return;
-    occupiedSeats = new Set(booked);
+    occupiedSeats = new Set(passengerGender ? availability.occupiedSeats : availability);
+    restrictedSeats = new Set(passengerGender ? availability.restrictedSeats : []);
     seatAvailabilityReady = true;
-    $('seatStatus').textContent = `${50 - occupiedSeats.size} seats available · ${occupiedSeats.size} booked`;
+    $('seatStatus').textContent = passengerGender
+      ? `${50 - occupiedSeats.size - restrictedSeats.size} seats available · ${occupiedSeats.size} booked · ${restrictedSeats.size} reserved by gender rule`
+      : `${50 - occupiedSeats.size} seats available · ${occupiedSeats.size} booked`;
     renderSeatMap();
   } catch (error) {
     if (requestId !== seatRequestId) return;
@@ -262,7 +283,7 @@ function attachAutocomplete(id) {
 function renderTable(list, emptyMsg = 'No bookings found.') {
   const body = $('bookingTableBody');
   if (!list.length) {
-    body.innerHTML = `<tr><td colspan="9" class="text-center text-muted py-4">${escapeHtml(emptyMsg)}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="10" class="text-center text-muted py-4">${escapeHtml(emptyMsg)}</td></tr>`;
     return;
   }
   body.innerHTML = list.map((b) => `
@@ -272,6 +293,7 @@ function renderTable(list, emptyMsg = 'No bookings found.') {
       <td>${escapeHtml(b.busNumber)}</td>
       <td>${escapeHtml(b.source)}</td>
       <td>${escapeHtml(b.destination)}</td>
+      <td>${b.passengerGender === 'MALE' ? 'Male' : b.passengerGender === 'FEMALE' ? 'Female' : 'Not recorded'}</td>
       <td>${escapeHtml(b.travelDate)}</td>
       <td>${b.seatNumber}</td>
       <td>${Number(b.ticketFare).toFixed(2)}</td>
@@ -295,10 +317,12 @@ async function loadBuses(selectedBusNumber = $('busNumber').value) {
   const select = $('busNumber');
   const travelDate = $('travelDate').value;
   buses = [];
+  $('seatNumber').value = '';
   $('busAvailability').classList.remove('text-danger');
   select.value = '';
   select.disabled = true;
   refreshFareDisplay();
+  refreshSeatMap();
 
   if (!travelDate) {
     select.innerHTML = '<option value="">Choose a travel date first</option>';
@@ -311,6 +335,8 @@ async function loadBuses(selectedBusNumber = $('busNumber').value) {
   $('busAvailability').textContent = 'Checking live seat inventory for this date…';
   const params = new URLSearchParams({ travelDate });
   if ($('bookingId').value) params.set('excludeBookingId', $('bookingId').value);
+  const passengerGender = selectedPassengerGender();
+  if (passengerGender) params.set('passengerGender', passengerGender);
 
   try {
     const available = await apiRequest(`${BUS_API_URL}/available?${params}`);
@@ -367,6 +393,7 @@ async function runReport(path, params, title, emptyMsg) {
 function clearValidation() {
   form.querySelectorAll('.form-control, .form-select').forEach((el) => el.classList.remove('is-invalid'));
   $('seatStatus').classList.remove('text-danger');
+  $('genderFeedback').hidden = true;
 }
 
 function validateForm() {
@@ -386,6 +413,10 @@ function validateForm() {
   if (!v('passengerName')) fail('passengerName', 'Passenger name is required.');
   else if (v('passengerName').length < 2 || !NAME_RE.test(v('passengerName')))
     fail('passengerName', 'Use letters only (no numbers), at least 2 characters.');
+
+  const preservingLegacyGender = $('bookingId').value && !editOriginalGender;
+  $('genderFeedback').hidden = Boolean(selectedPassengerGender() || preservingLegacyGender);
+  if (!selectedPassengerGender() && !preservingLegacyGender) ok = false;
 
   // Bus number
   if (!selectedBus()) fail('busNumber', 'Select a bus with a configured fare.');
@@ -408,7 +439,8 @@ function validateForm() {
 
   // Seat
   const seat = Number(v('seatNumber'));
-  if (!v('seatNumber') || !Number.isInteger(seat) || seat < 1 || seat > 50 || occupiedSeats.has(seat)) {
+  if (!v('seatNumber') || !Number.isInteger(seat) || seat < 1 || seat > 50
+    || occupiedSeats.has(seat) || restrictedSeats.has(seat)) {
     $('seatStatus').textContent = 'Choose an available seat from the seat map.';
     $('seatStatus').classList.add('text-danger');
     ok = false;
@@ -432,8 +464,10 @@ function resetForm() {
   clearValidation();
   $('bookingId').value = '';
   editOriginalDate = '';
+  editOriginalGender = '';
   $('travelDate').min = todayStr();
   buses = [];
+  restrictedSeats = new Set();
   $('busNumber').innerHTML = '<option value="">Choose a travel date first</option>';
   $('busNumber').disabled = true;
   $('busAvailability').textContent = 'Choose a travel date to check available buses.';
@@ -450,6 +484,7 @@ form.addEventListener('submit', async (e) => {
   const id = $('bookingId').value;
   const payload = {
     passengerName: clean('passengerName'),
+    passengerGender: selectedPassengerGender() || null,
     busNumber: clean('busNumber'),
     source: clean('source'),
     destination: clean('destination'),
@@ -486,6 +521,12 @@ $('travelDate').addEventListener('change', () => {
   $('seatNumber').value = '';
   $('busNumber').value = '';
   loadBuses('').catch((error) => showAlert(error.message, 'danger'));
+});
+
+$('passengerGenderGroup').addEventListener('change', () => {
+  clearValidation();
+  $('seatNumber').value = '';
+  loadBuses($('busNumber').value).catch((error) => showAlert(error.message, 'danger'));
 });
 
 $('seatMap').addEventListener('click', (event) => {
@@ -538,6 +579,9 @@ $('bookingTableBody').addEventListener('click', async (e) => {
       clearValidation();
       $('bookingId').value = b.bookingId;
       $('passengerName').value = b.passengerName;
+      $('genderMale').checked = b.passengerGender === 'MALE';
+      $('genderFemale').checked = b.passengerGender === 'FEMALE';
+      editOriginalGender = b.passengerGender || '';
       $('source').value = b.source;
       $('destination').value = b.destination;
       editOriginalDate = b.travelDate;

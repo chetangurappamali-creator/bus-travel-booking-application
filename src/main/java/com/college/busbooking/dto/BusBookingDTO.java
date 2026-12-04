@@ -1,5 +1,6 @@
 package com.college.busbooking.dto;
 
+import com.college.busbooking.entity.PassengerGender;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -14,6 +15,8 @@ public class BusBookingDTO {
     @Pattern(regexp = "^\\s*\\p{L}[\\p{L} .'-]*$",
              message = "Passenger name must contain only letters (no numbers)")
     private String passengerName;
+
+    private PassengerGender passengerGender;
 
     @NotBlank(message = "Bus number is required")
     @Size(max = 20, message = "Bus number must be at most 20 characters")
@@ -51,6 +54,8 @@ public class BusBookingDTO {
     public void setBookingId(Integer bookingId) { this.bookingId = bookingId; }
     public String getPassengerName() { return passengerName; }
     public void setPassengerName(String passengerName) { this.passengerName = passengerName; }
+    public PassengerGender getPassengerGender() { return passengerGender; }
+    public void setPassengerGender(PassengerGender passengerGender) { this.passengerGender = passengerGender; }
     public String getBusNumber() { return busNumber; }
     public void setBusNumber(String busNumber) { this.busNumber = busNumber; }
     public String getSource() { return source; }

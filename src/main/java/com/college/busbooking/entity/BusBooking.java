@@ -24,6 +24,10 @@ public class BusBooking {
     @Column(name = "PassengerName", nullable = false, length = 100)
     private String passengerName;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "PassengerGender", length = 10)
+    private PassengerGender passengerGender;
+
     @Column(name = "BusNumber", nullable = false, length = 20)
     private String busNumber;
 
@@ -48,6 +52,8 @@ public class BusBooking {
     public void setBookingId(Integer bookingId) { this.bookingId = bookingId; }
     public String getPassengerName() { return passengerName; }
     public void setPassengerName(String passengerName) { this.passengerName = passengerName; }
+    public PassengerGender getPassengerGender() { return passengerGender; }
+    public void setPassengerGender(PassengerGender passengerGender) { this.passengerGender = passengerGender; }
     public String getBusNumber() { return busNumber; }
     public void setBusNumber(String busNumber) { this.busNumber = busNumber; }
     public String getSource() { return source; }

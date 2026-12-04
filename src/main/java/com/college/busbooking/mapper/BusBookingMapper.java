@@ -15,6 +15,7 @@ public class BusBookingMapper {
         BusBookingDTO d = new BusBookingDTO();
         d.setBookingId(e.getBookingId());
         d.setPassengerName(e.getPassengerName());
+        d.setPassengerGender(e.getPassengerGender());
         d.setBusNumber(e.getBusNumber());
         d.setSource(e.getSource());
         d.setDestination(e.getDestination());
@@ -29,6 +30,7 @@ public class BusBookingMapper {
         BusBooking e = new BusBooking();
         e.setBookingId(d.getBookingId());
         e.setPassengerName(d.getPassengerName());
+        e.setPassengerGender(d.getPassengerGender());
         e.setBusNumber(d.getBusNumber());
         e.setSource(d.getSource());
         e.setDestination(d.getDestination());

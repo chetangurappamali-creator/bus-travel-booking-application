@@ -3,7 +3,7 @@
 A college mini-project: a full-stack bus ticket booking app built with **Spring Boot 3, Spring Data JPA, MySQL** and a **Bootstrap 5 + Vanilla JavaScript** frontend. Bookings use a visual seat map and each bus has its own managed fare.
 
 ## 1. Introduction
-Admins can configure a fare per bus, book a seat from a live seat map, view, edit and cancel tickets, and search bookings by route, travel date or passenger. A database constraint plus service-layer checks guarantee that the same seat is never sold twice for the same bus on the same date.
+Admins can configure a fare per bus, book a seat from a live seat map, view, edit and cancel tickets, and search bookings by route, travel date or passenger. Passengers choose male or female; paired seats beside one another are restricted to the same gender. A database constraint plus service-layer checks guarantee that the same seat is never sold twice for the same bus on the same date.
 
 ## 2. Objectives
 - Implement a clean 4-layer Spring Boot REST API.
@@ -27,7 +27,7 @@ Support classes: `BusBooking` (entity), `BusBookingDTO`, `BusBookingMapper`, `Gl
 
 ## 5. Database design
 Table `BusFares`: BusNumber (PK), FarePerSeat DECIMAL(10,2). Each bus has one current fare; the fare is applied by the server to every new or updated booking for that bus.
-Table `BusBookings`: BookingID (PK, AUTO_INCREMENT), PassengerName VARCHAR(100), BusNumber VARCHAR(20), Source VARCHAR(50), Destination VARCHAR(50), TravelDate DATE, SeatNumber INT, TicketFare DECIMAL(10,2) — all NOT NULL. TicketFare is a snapshot, so changing a bus fare does not alter existing tickets.
+Table `BusBookings`: BookingID (PK, AUTO_INCREMENT), PassengerName VARCHAR(100), PassengerGender VARCHAR(10) NULL, BusNumber VARCHAR(20), Source VARCHAR(50), Destination VARCHAR(50), TravelDate DATE, SeatNumber INT, TicketFare DECIMAL(10,2). PassengerGender is nullable to preserve existing bookings created before gender selection was added. TicketFare is a snapshot, so changing a bus fare does not alter existing tickets.
 - `UNIQUE (BusNumber, TravelDate, SeatNumber)` prevents double booking, even for two simultaneous requests.
 - Indexes on (Source, Destination), TravelDate and PassengerName speed up reports.
 
@@ -51,19 +51,20 @@ Passenger/bus/source/destination not blank · inputs trimmed (bus number upper-c
 | Date report | GET `/reports/date?travelDate=2026-12-15` | 200 |
 | Passenger report | GET `/reports/passenger?passengerName=Chetan` | 200 |
 | Seat availability | GET `/seats?busNumber=KA19-F1234&travelDate=2026-12-15` | 200 + booked seat numbers |
+| Gender-aware seat availability | GET `/seats/availability?busNumber=KA19-F1234&travelDate=2026-12-15&passengerGender=MALE` | 200 + occupied and gender-restricted seats |
 | Buses and fares | GET `/api/v1/buses` | 200 |
 | Available buses for a date | GET `/api/v1/buses/available?travelDate=2026-12-15` | 200 + buses with seats remaining |
 | Add/update a bus fare | PUT `/api/v1/buses` | 200 + bus and fare |
 
 Set a bus fare with `{"busNumber":"KA19-F1234","farePerSeat":850.00}`. The booking screen displays the configured fare and applies it automatically. Seats already booked for the selected bus and date are disabled; the final booking is still checked by the database to prevent concurrent double-booking.
 
-The booking workflow starts with the travel date. The available-buses endpoint excludes full buses and returns each bus's remaining seat count and fare. When editing a ticket, pass `excludeBookingId` so its current seat does not make the bus appear full.
+The booking workflow collects passenger name and gender, route, travel date, bus, seat and fare in that order. The available-buses endpoint excludes full buses and returns each bus's remaining seat count and fare, accounting for gender-restricted adjacent seats when `passengerGender` is provided. When editing a ticket, pass `excludeBookingId` so its current seat does not make the bus appear full.
 
 On startup, buses already present in `BusBookings` are added to `BusFares` using the fare on their earliest booking. Review or update those fares with **Add bus / set fare** in the UI.
 
 Sample body:
 ```json
-{"passengerName":"Chetan Shetty","busNumber":"KA19-F1234","source":"Mangalore",
+{"passengerName":"Chetan Shetty","passengerGender":"MALE","busNumber":"KA19-F1234","source":"Mangalore",
  "destination":"Bangalore","travelDate":"2026-12-15","seatNumber":12,"ticketFare":850.00}
 ```
 Errors return JSON: `{"timestamp":…,"status":409,"error":"Conflict","message":"Seat 12 on bus … is already booked …"}`

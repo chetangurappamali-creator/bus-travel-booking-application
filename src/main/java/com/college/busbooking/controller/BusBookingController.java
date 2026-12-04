@@ -1,6 +1,8 @@
 package com.college.busbooking.controller;
 
 import com.college.busbooking.dto.BusBookingDTO;
+import com.college.busbooking.dto.SeatAvailabilityDTO;
+import com.college.busbooking.entity.PassengerGender;
 import com.college.busbooking.service.BusBookingService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -38,6 +40,16 @@ public class BusBookingController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate travelDate,
             @RequestParam(required = false) Integer excludeBookingId) {
         return ResponseEntity.ok(service.getOccupiedSeats(busNumber, travelDate, excludeBookingId));
+    }
+
+    @GetMapping("/seats/availability")
+    public ResponseEntity<SeatAvailabilityDTO> getSeatAvailability(
+            @RequestParam String busNumber,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate travelDate,
+            @RequestParam PassengerGender passengerGender,
+            @RequestParam(required = false) Integer excludeBookingId) {
+        return ResponseEntity.ok(service.getSeatAvailability(
+                busNumber, travelDate, passengerGender, excludeBookingId));
     }
 
     @GetMapping("/{id}")

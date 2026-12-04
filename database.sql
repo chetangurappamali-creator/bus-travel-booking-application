@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS BusFares (
 CREATE TABLE IF NOT EXISTS BusBookings (
     BookingID     INT           NOT NULL AUTO_INCREMENT,
     PassengerName VARCHAR(100)  NOT NULL,
+    PassengerGender VARCHAR(10) NULL,
     BusNumber     VARCHAR(20)   NOT NULL,
     Source        VARCHAR(50)   NOT NULL,
     Destination   VARCHAR(50)   NOT NULL,
